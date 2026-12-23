@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Kariyer Radar — LinkedIn İlan & CV Uyum PWA</title>
+
+  <!-- iOS PWA Meta Tags -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Kariyer Radar" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="theme-color" content="#000000" />
+
+  <!-- Inline App Icon & Manifest -->
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' rx='40' fill='%23111113'/%3E%3Ccircle cx='90' cy='90' r='52' fill='none' stroke='%230A84FF' stroke-width='8' stroke-opacity='0.3'/%3E%3Ccircle cx='90' cy='90' r='32' fill='none' stroke='%2330D158' stroke-width='8'/%3E%3Ccircle cx='90' cy='90' r='10' fill='%23F5F5F7'/%3E%3C/svg%3E" />
+  <link rel="manifest" href="data:application/manifest+json,%7B%22name%22%3A%22Kariyer%20Radar%22%2C%22short_name%22%3A%22Kariyer%20Radar%22%2C%22start_url%22%3A%22.%22%2C%22display%22%3A%22standalone%22%2C%22background_color%22%3A%22%23000000%22%2C%22theme_color%22%3A%22%23000000%22%7D" />
+
+  <style>
+    :root {
+      --bg-outer: #050506;
+      --bg-app: #000000;
+      --bg-card: #111113;
+      --bg-elevated: #1A1A1E;
+      --bg-glass: rgba(12, 12, 14, 0.86);
+      --bg-pill: #1C1C20;
+      --text-primary: #F5F5F7;
+      --text-secondary: #8E8E93;
+      --text-tertiary: #636366;
+      --accent: #0A84FF;
+      --accent-soft: rgba(10, 132, 255, 0.16);
+      --green: #30D158;
+      --green-soft: rgba(48, 209, 88, 0.15);
+      --amber: #FF9F0A;
+      --amber-soft: rgba(255, 159, 10, 0.15);
+      --coral: #FF5C5C;
+      --coral-soft: rgba(255, 92, 92, 0.15);
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.15);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+      background: var(--bg-outer);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      display: flex;
+      justify-content: center;
+      align-items: stretch;
+      overflow-x: hidden;
+    }
+
+    .app-shell {
+      position: relative;
+      width: 100%;
+      max-width: 480px;
+      min-height: 100dvh;
+      background: var(--bg-app);
+      display: flex;
+      flex-direction: column;
+      border-left: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+    }
+
+    @media (max-width: 500px) {
+      .app-shell {
+        max-width: 100%;
+        border: none;
+      }
+    }
+
+    /* Header */
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--bg-glass);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+      padding: calc(14px + env(safe-area-inset-top, 0px)) 18px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .header-sub {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      display: block;
+    }
+
+    .header-title {
+      font-size: 23px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.18;
+      margin-top: 2px;
+    }
+
+    .header-action {
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-pill);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .header-action:active {
+      transform: scale(0.95);
+    }
+
+    /* Main */
+    .app-main {
+      flex: 1;
+      padding: 14px 16px calc(92px + env(safe-area-inset-bottom, 0px));
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .tab-panel {
+      display: none;
+      flex-direction: column;
+      gap: 14px;
+      animation: fadeUp 0.2s ease;
+    }
+
+    .tab-panel.active {
+      display: flex;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Sample Notice Banner */
+    .sample-banner {
+      background: var(--accent-soft);
+      border: 1px solid rgba(10, 132, 255, 0.28);
+      border-radius: 14px;
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 12px;
+      line-height: 1.4;
+      color: #A8D1FF;
+    }
+
+    .sample-banner button {
+      border: none;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+    }
+
+    .num {
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Summary Strip */
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .stat-tile {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .stat-num {
+      font-size: 20px;
+      font-weight: 700;
+    }
+
+    .stat-num.green { color: var(--green); }
+    .stat-num.blue { color: var(--accent); }
+
+    .stat-lbl {
+      font-size: 11px;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    /* Filter Pills */
+    .filter-row {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .filter-row::-webkit-scrollbar { display: none; }
+
+    .filter-pill {
+      border: 1px solid var(--border);
+      background: var(--bg-pill);
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .filter-pill.active {
+      background: var(--text-primary);
+      color: #000000;
+      border-color: var(--text-primary);
+    }
+
+    /* Job Cards */
+    .job-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .job-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .job-card.applied {
+      border-color: rgba(48, 209, 88, 0.32);
+    }
+
+    .job-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .job-title {
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1.3;
+    }
+
+    .job-company {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+
+    .match-badge {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-width: 58px;
+      padding: 6px 8px;
+      border-radius: 12px;
+      background: var(--green-soft);
+      color: var(--green);
+      flex-shrink: 0;
+    }
+
+    .match-badge.mid {
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .match-pct {
+      font-size: 17px;
+      font-weight: 800;
+      line-height: 1.1;
+    }
+
+    .match-lbl {
+      font-size: 9px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-top: 2px;
+    }
+
+    /* Metrics Grid inside Job Card */
+    .eval-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .eval-box {
+      background: #0B0B0D;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .eval-key {
+      font-size: 10px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+    }
+
+    .eval-val {
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .eval-val.strong { color: var(--green); }
+    .eval-val.good { color: var(--accent); }
+    .eval-val.mid { color: var(--amber); }
+
+    /* Reasons */
+    .reasons-block {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .reasons-title {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+    }
+
+    .reasons-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .reasons-list li {
+      font-size: 13px;
+      line-height: 1.42;
+      color: #D1D1D6;
+      padding-left: 14px;
+      position: relative;
+    }
+
+    .reasons-list li::before {
+      content: "•";
+      position: absolute;
+      left: 2px;
+      color: var(--green);
+      font-weight: 700;
+    }
+
+    .gap-note {
+      font-size: 12px;
+      line-height: 1.4;
+      color: var(--amber);
+      background: var(--amber-soft);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    /* Job Card Actions */
+    .job-actions {
+      display: flex;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .btn-linkedin {
+      flex: 1;
+      text-decoration: none;
+      border-radius: 12px;
+      padding: 11px 14px;
+      background: #0A66C2;
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      cursor: pointer;
+    }
+
+    .btn-applied {
+      border: 1px solid var(--border-strong);
+      border-radius: 12px;
+      padding: 11px 13px;
+      background: var(--bg-pill);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-applied.active {
+      background: var(--green-soft);
+      border-color: rgba(48, 209, 88, 0.35);
+      color: var(--green);
+    }
+
+    /* Form Controls */
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .form-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .form-input, .form-textarea {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid var(--border-strong);
+      background: #0A0A0C;
+      color: var(--text-primary);
+      padding: 11px 13px;
+      font-size: 14px;
+      font-family: inherit;
+      outline: none;
+    }
+
+    .form-textarea {
+      min-height: 120px;
+      resize: vertical;
+      line-height: 1.45;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+    }
+
+    .form-textarea.prose {
+      font-family: inherit;
+      font-size: 14px;
+      min-height: 96px;
+    }
+
+    .form-input:focus, .form-textarea:focus {
+      border-color: var(--text-primary);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-primary, .btn-secondary, .btn-danger {
+      flex: 1;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .btn-primary {
+      background: var(--text-primary);
+      color: #000000;
+    }
+
+    .btn-secondary {
+      background: var(--bg-pill);
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+    }
+
+    .btn-danger {
+      background: var(--coral-soft);
+      color: var(--coral);
+    }
+
+    .error-msg {
+      margin-top: 8px;
+      font-size: 12px;
+      color: var(--coral);
+      display: none;
+    }
+
+    .error-msg.show {
+      display: block;
+    }
+
+    .step-list {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 12px;
+    }
+
+    .step-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 13px;
+      line-height: 1.45;
+    }
+
+    .step-num {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--bg-pill);
+      border: 1px solid var(--border-strong);
+      font-size: 11px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 32px 16px;
+      color: var(--text-secondary);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* Bottom Tab Bar */
+    .tab-bar {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 480px;
+      z-index: 30;
+      background: var(--bg-glass);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border-top: 1px solid var(--border);
+      padding: 8px 12px calc(10px + env(safe-area-inset-bottom, 0px));
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 4px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--text-tertiary);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 0;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      color: var(--text-primary);
+    }
+
+    .toast {
+      position: fixed;
+      top: calc(16px + env(safe-area-inset-top, 0px));
+      left: 50%;
+      transform: translate(-50%, -18px);
+      z-index: 70;
+      background: var(--text-primary);
+      color: #000000;
+      padding: 9px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div>
+        <span class="header-sub" id="scan-date-label">SON 7 GÜN • LINKEDIN RADAR</span>
+        <h1 class="header-title" id="header-title">Uygun İlanlar</h1>
+      </div>
+      <button type="button" class="header-action" id="sort-btn">Sırala: CV Uyumu</button>
+    </header>
+
+    <main class="app-main">
+      <!-- TAB 1: İLANLAR -->
+      <section class="tab-panel active" id="panel-jobs" aria-label="Uygun İlanlar">
+        <div class="sample-banner" id="sample-banner">
+          <span>Şu an örnek tarama verisi gösteriliyor. İlk gerçek taramanı yüklemek için Veri Yükle sekmesini kullan.</span>
+          <button type="button" id="go-import-btn">Veri Yükle</button>
+        </div>
+
+        <div class="stats-strip">
+          <div class="stat-tile">
+            <span class="stat-num num" id="stat-total">0</span>
+            <span class="stat-lbl">Uygun İlan</span>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-num green num" id="stat-strong">0</span>
+            <span class="stat-lbl">Güçlü Öneri</span>
+          </div>
+          <div class="stat-tile">
+            <span class="stat-num blue num" id="stat-applied">0</span>
+            <span class="stat-lbl">Başvurulan</span>
+          </div>
+        </div>
+
+        <div class="filter-row" id="job-filters" role="tablist" aria-label="İlan filtreleri">
+          <button type="button" class="filter-pill active" data-filter="all">Tümü</button>
+          <button type="button" class="filter-pill" data-filter="strong">Güçlü Öneri</button>
+          <button type="button" class="filter-pill" data-filter="pending">Başvurmadıklarım</button>
+          <button type="button" class="filter-pill" data-filter="applied">Başvurduklarım</button>
+        </div>
+
+        <div class="job-list" id="job-list"></div>
+      </section>
+
+      <!-- TAB 2: VERİ YÜKLE (JSON) -->
+      <section class="tab-panel" id="panel-import" aria-label="Tarama Verisi Yükle">
+        <div class="card">
+          <div class="reasons-title">Haftalık / Günlük Tarama Aktarımı</div>
+          <h2 style="font-size: 17px; font-weight: 700; margin: 6px 0 8px;">Gemini JSON Çıktısını Yapıştır</h2>
+          <p style="font-size: 13px; color: var(--text-secondary); line-height: 1.45; margin-bottom: 12px;">
+            Zamanlanmış taramadan gelen JSON paketini aşağıya yapıştırıp <strong>Listeyi Güncelle</strong> dediğinde tüm ilanlar ve LinkedIn linkleri anında güncellenir.
+          </p>
+          <div class="form-group">
+            <label class="form-label" for="json-input">Tarama JSON Verisi</label>
+            <textarea class="form-textarea" id="json-input" placeholder='{"scanDate": "23 Aralık 2026", "jobs": [...]}'></textarea>
+            <div class="error-msg" id="json-error">Geçersiz JSON formatı. Lütfen Gemini çıktısındaki JSON bloğunun tamamını yapıştır.</div>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn-primary" id="apply-json-btn">Listeyi Güncelle</button>
+            <button type="button" class="btn-secondary" id="load-sample-btn">Örnek Şablonu Gör</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="reasons-title">Hızlı Tarama Komutu</div>
+          <p style="font-size: 13px; color: var(--text-secondary); line-height: 1.45; margin: 6px 0 12px;">
+            İstediğin an yeni bir tarama başlatmak için profilindeki rol ve CV özetini içeren hazır komutu kopyalayıp Gemini'ye gönderebilirsin.
+          </p>
+          <button type="button" class="btn-secondary" id="copy-prompt-btn" style="width:100%;">Tarama Komutunu Kopyala</button>
+        </div>
+      </section>
+
+      <!-- TAB 3: PROFİL & İPHONE KURULUM -->
+      <section class="tab-panel" id="panel-profile" aria-label="Profil ve iPhone Kurulumu">
+        <div class="card">
+          <div class="reasons-title">Hedef Profilim</div>
+          <form id="profile-form" style="margin-top: 10px;">
+            <div class="form-group">
+              <label class="form-label" for="role-input">Hedef Pozisyon / Görev</label>
+              <input class="form-input" id="role-input" type="text" placeholder="Örn: İş Analisti / Süreç Geliştirme Uzmanı (İstanbul veya Uzaktan)" />
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="cv-input">Kısa CV Özeti & Öne Çıkan Yetkinlikler</label>
+              <textarea class="form-textarea prose" id="cv-input" placeholder="Örn: BPMN, ARIS süreç modelleme, sigortacılık/SEGEM bilgisi, iş analizi..."></textarea>
+            </div>
+            <button type="submit" class="btn-primary" style="width:100%;">Profili Kaydet</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="reasons-title">iPhone Ana Ekranına Ekle</div>
+          <div class="step-list">
+            <div class="step-item">
+              <span class="step-num">1</span>
+              <div>Sayfayı iPhone'da <strong>Safari</strong> ile aç.</div>
+            </div>
+            <div class="step-item">
+              <span class="step-num">2</span>
+              <div>Alt çubuktaki <strong>Paylaş</strong> simgesine dokun ve <strong>"Ana Ekrana Ekle"</strong> de.</div>
+            </div>
+            <div class="step-item">
+              <span class="step-num">3</span>
+              <div>İlan kartındaki <strong>LinkedIn'de Aç</strong> butonuna dokunduğunda iOS doğrudan LinkedIn uygulamasını açar.</div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Bottom Tab Bar -->
+    <nav class="tab-bar" aria-label="Ana sekmeler">
+      <button type="button" class="tab-btn active" data-tab="jobs">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="7" width="20" height="14" rx="2"></rect>
+          <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2"></path>
+        </svg>
+        <span>İlanlar</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="import">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+          <polyline points="17 8 12 3 7 8"></polyline>
+          <line x1="12" y1="3" x2="12" y2="15"></line>
+        </svg>
+        <span>Veri Yükle</span>
+      </button>
+      <button type="button" class="tab-btn" data-tab="profile">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+          <circle cx="12" cy="7" r="4"></circle>
+        </svg>
+        <span>Profil & Kurulum</span>
+      </button>
+    </nav>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY = "kariyer_radar_pwa_v1";
+
+      const SAMPLE_DATA = {
+        isSample: true,
+        scanDate: "Örnek Tarama • Son 7 Gün",
+        profile: {
+          role: "Sigorta Operasyon, Raporlama/BI Analisti, Tahsilat-Mutabakat, Süreç Optimizasyonu (İstanbul Hibrit/Ofis veya Türkiye Uzaktan, %70+ uyum)",
+          cvSummary: "Canberk Demirkılıç | Metalurji & Malzeme Müh. (İÜ) | İleri İngilizce | 5+ yıl Sigorta Operasyon Uzmanı (Kasko, Trafik, Sağlık, DASK; ayda 200-250 yenileme, prim tahsilatı/mutabakat; AXATek, AXA Oasis, Polisoft) | İleri Excel, Power Query, Power BI, DAX, temel SQL, BPMN 2.0, Global 8D, ChatGPT & Copilot."
+        },
+        appliedIds: [],
+        jobs: [
+          {
+            id: "sample_1",
+            title: "Kıdemli İş Süreçleri Analisti (BPMN / ARIS)",
+            company: "Örnek Finans & Sigorta A.Ş.",
+            location: "İstanbul (Hibrit) • 2 gün önce",
+            matchPct: 91,
+            recommendation: "Güçlü Öneri",
+            interviewChance: "Yüksek (%75-85)",
+            interviewScore: 80,
+            reasons: [
+              "İlanda doğrudan ARIS ve BPMN 2.0 ile süreç modelleme deneyimi aranıyor.",
+              "Sigortacılık operasyonları ve mevzuat bilgisi ilandaki tercih kriteriyle birebir örtüşüyor."
+            ],
+            gap: "SQL ile veri sorgulama bilgisi artı puan olarak belirtilmiş; başvuruda temel raporlama deneyimini vurgulayabilirsin.",
+            linkedinUrl: "https://www.linkedin.com/jobs/"
+          },
+          {
+            id: "sample_2",
+            title: "Operasyonel Mükemmellik ve Süreç Geliştirme Uzmanı",
+            company: "Örnek Teknoloji & Dijital Servisler",
+            location: "İstanbul (Uzaktan) • 4 gün önce",
+            matchPct: 82,
+            recommendation: "Önerilir",
+            interviewChance: "Orta-Yüksek (%60-70)",
+            interviewScore: 65,
+            reasons: [
+              "Uçtan uca süreç haritalama ve paydaş yönetimi sorumlulukları profilinle güçlü uyum gösteriyor.",
+              "Uzaktan çalışma modeli ve ilan yayın süresi (4 gün) rekabet açısından avantajlı."
+            ],
+            gap: "Lean Six Sigma sertifikası tercih sebebi olarak listelenmiş.",
+            linkedinUrl: "https://www.linkedin.com/jobs/"
+          },
+          {
+            id: "sample_3",
+            title: "Dijital Ürün ve İş Analisti",
+            company: "Örnek Sigorta Teknolojileri",
+            location: "İstanbul (Hibrit) • 6 gün önce",
+            matchPct: 74,
+            recommendation: "Değerlendirilebilir",
+            interviewChance: "Orta (%45-55)",
+            interviewScore: 50,
+            reasons: [
+              "Sektör (sigortacılık) ve iş gereksinimi dokümantasyonu deneyimi örtüşüyor."
+            ],
+            gap: "İlanda teknik API dokümantasyonu ve Agile/Jira ürün sahipliği ağırlıklı görünüyor.",
+            linkedinUrl: "https://www.linkedin.com/jobs/"
+          }
+        ]
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.jobs)) {
+              return {
+                isSample: Boolean(parsed.isSample),
+                scanDate: parsed.scanDate || "Son 7 Gün",
+                profile: parsed.profile || Object.assign({}, SAMPLE_DATA.profile),
+                appliedIds: Array.isArray(parsed.appliedIds) ? parsed.appliedIds : [],
+                jobs: parsed.jobs
+              };
+            }
+          }
+        } catch (e) {}
+        return JSON.parse(JSON.stringify(SAMPLE_DATA));
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (e) {}
+      }
+
+      let state = loadState();
+      let activeFilter = "all";
+      let sortBy = "match"; // "match" or "interview"
+      let toastTimer = null;
+
+      const scanDateLabel = document.getElementById("scan-date-label");
+      const headerTitle = document.getElementById("header-title");
+      const sortBtn = document.getElementById("sort-btn");
+      const sampleBanner = document.getElementById("sample-banner");
+      const goImportBtn = document.getElementById("go-import-btn");
+
+      const statTotal = document.getElementById("stat-total");
+      const statStrong = document.getElementById("stat-strong");
+      const statApplied = document.getElementById("stat-applied");
+      const jobFilters = document.getElementById("job-filters");
+      const jobList = document.getElementById("job-list");
+
+      const jsonInput = document.getElementById("json-input");
+      const jsonError = document.getElementById("json-error");
+      const applyJsonBtn = document.getElementById("apply-json-btn");
+      const loadSampleBtn = document.getElementById("load-sample-btn");
+      const copyPromptBtn = document.getElementById("copy-prompt-btn");
+
+      const profileForm = document.getElementById("profile-form");
+      const roleInput = document.getElementById("role-input");
+      const cvInput = document.getElementById("cv-input");
+      const toastEl = document.getElementById("toast");
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function sanitizeUrl(url) {
+        const u = String(url || "").trim();
+        if (u.startsWith("https://") || u.startsWith("http://")) return u;
+        return "https://www.linkedin.com/jobs/";
+      }
+
+      function recClass(rec) {
+        const s = String(rec || "").toLowerCase();
+        if (s.includes("güçlü")) return "strong";
+        if (s.includes("önerilir")) return "good";
+        return "mid";
+      }
+
+      function renderJobs() {
+        scanDateLabel.textContent = String(state.scanDate || "SON 7 GÜN").toUpperCase();
+        sampleBanner.style.display = state.isSample ? "flex" : "none";
+
+        const appliedSet = new Set(state.appliedIds);
+        const strongCount = state.jobs.filter(j => String(j.recommendation || "").toLowerCase().includes("güçlü")).length;
+
+        statTotal.textContent = String(state.jobs.length);
+        statStrong.textContent = String(strongCount);
+        statApplied.textContent = String(state.jobs.filter(j => appliedSet.has(j.id)).length);
+
+        let list = state.jobs.slice();
+        if (activeFilter === "strong") {
+          list = list.filter(j => String(j.recommendation || "").toLowerCase().includes("güçlü"));
+        } else if (activeFilter === "pending") {
+          list = list.filter(j => !appliedSet.has(j.id));
+        } else if (activeFilter === "applied") {
+          list = list.filter(j => appliedSet.has(j.id));
+        }
+
+        list.sort((a, b) => {
+          if (sortBy === "interview") {
+            return (Number(b.interviewScore) || 0) - (Number(a.interviewScore) || 0);
+          }
+          return (Number(b.matchPct) || 0) - (Number(a.matchPct) || 0);
+        });
+
+        if (list.length === 0) {
+          jobList.innerHTML = '<div class="card empty-state">Bu filtrede gösterilecek ilan yok.</div>';
+          return;
+        }
+
+        jobList.innerHTML = list.map(job => {
+          const isApplied = appliedSet.has(job.id);
+          const pct = Math.max(0, Math.min(100, Number(job.matchPct) || 0));
+          const reasons = Array.isArray(job.reasons) ? job.reasons : [];
+          const reasonsHtml = reasons.map(r => '<li>' + escapeHtml(r) + '</li>').join("");
+          const gapHtml = job.gap ? '<div class="gap-note"><strong>Dikkat:</strong> ' + escapeHtml(job.gap) + '</div>' : "";
+          const safeUrl = sanitizeUrl(job.linkedinUrl);
+
+          return (
+            '<article class="job-card' + (isApplied ? ' applied' : '') + '" data-id="' + escapeHtml(job.id) + '">' +
+              '<div class="job-head">' +
+                '<div>' +
+                  '<h2 class="job-title">' + escapeHtml(job.title) + '</h2>' +
+                  '<div class="job-company">' + escapeHtml(job.company) + ' • ' + escapeHtml(job.location) + '</div>' +
+                '</div>' +
+                '<div class="match-badge' + (pct < 80 ? ' mid' : '') + '">' +
+                  '<span class="match-pct num">%' + pct + '</span>' +
+                  '<span class="match-lbl">CV Uyumu</span>' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="eval-grid">' +
+                '<div class="eval-box">' +
+                  '<span class="eval-key">Başvuru Önerisi</span>' +
+                  '<span class="eval-val ' + recClass(job.recommendation) + '">' + escapeHtml(job.recommendation || "Değerlendirilebilir") + '</span>' +
+                '</div>' +
+                '<div class="eval-box">' +
+                  '<span class="eval-key">Mülakat İhtimali</span>' +
+                  '<span class="eval-val ' + ((Number(job.interviewScore) || 0) >= 70 ? 'strong' : 'mid') + '">' + escapeHtml(job.interviewChance || "Orta") + '</span>' +
+                '</div>' +
+              '</div>' +
+
+              (reasonsHtml
+                ? '<div class="reasons-block"><span class="reasons-title">Neden Uygun?</span><ul class="reasons-list">' + reasonsHtml + '</ul></div>'
+                : '') +
+              gapHtml +
+
+              '<div class="job-actions">' +
+                '<a class="btn-linkedin" href="' + escapeHtml(safeUrl) + '" target="_blank" rel="noopener noreferrer">' +
+                  '<span>LinkedIn\'de Aç & Başvur</span>' +
+                '</a>' +
+                '<button type="button" class="btn-applied' + (isApplied ? ' active' : '') + '" data-action="toggle-applied">' +
+                  (isApplied ? '✓ Başvuruldu' : 'Başvurdum') +
+                '</button>' +
+              '</div>' +
+            '</article>'
+          );
+        }).join("");
+      }
+
+      function switchTab(tab) {
+        const titles = {
+          jobs: "Uygun İlanlar",
+          import: "Veri Yükle",
+          profile: "Profil & Kurulum"
+        };
+        headerTitle.textContent = titles[tab] || "Uygun İlanlar";
+        sortBtn.style.visibility = tab === "jobs" ? "visible" : "hidden";
+
+        document.querySelectorAll(".tab-panel").forEach(el => el.classList.remove("active"));
+        const target = document.getElementById("panel-" + tab);
+        if (target) target.classList.add("active");
+
+        document.querySelectorAll(".tab-btn").forEach(btn => {
+          btn.classList.toggle("active", btn.getAttribute("data-tab") === tab);
+        });
+      }
+
+      // Events
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => switchTab(btn.getAttribute("data-tab")));
+      });
+
+      goImportBtn.addEventListener("click", () => switchTab("import"));
+
+      sortBtn.addEventListener("click", () => {
+        sortBy = sortBy === "match" ? "interview" : "match";
+        sortBtn.textContent = sortBy === "match" ? "Sırala: CV Uyumu" : "Sırala: Mülakat";
+        renderJobs();
+      });
+
+      jobFilters.addEventListener("click", (e) => {
+        const btn = e.target.closest(".filter-pill");
+        if (!btn) return;
+        activeFilter = btn.getAttribute("data-filter");
+        jobFilters.querySelectorAll(".filter-pill").forEach(p => p.classList.toggle("active", p === btn));
+        renderJobs();
+      });
+
+      jobList.addEventListener("click", (e) => {
+        const btn = e.target.closest('[data-action="toggle-applied"]');
+        if (!btn) return;
+        const card = btn.closest(".job-card");
+        if (!card) return;
+        const id = card.getAttribute("data-id");
+        const idx = state.appliedIds.indexOf(id);
+        if (idx >= 0) {
+          state.appliedIds.splice(idx, 1);
+          showToast("Başvuru işareti kaldırıldı");
+        } else {
+          state.appliedIds.push(id);
+          showToast("Başvuruldu olarak işaretlendi");
+        }
+        saveState();
+        renderJobs();
+      });
+
+      applyJsonBtn.addEventListener("click", () => {
+        jsonError.classList.remove("show");
+        const raw = jsonInput.value.trim();
+        if (!raw) {
+          jsonError.classList.add("show");
+          return;
+        }
+        try {
+          const parsed = JSON.parse(raw);
+          const incomingJobs = Array.isArray(parsed) ? parsed : parsed.jobs;
+          if (!Array.isArray(incomingJobs) || incomingJobs.length === 0) {
+            throw new Error("empty");
+          }
+          state.jobs = incomingJobs.map((j, i) => ({
+            id: String(j.id || ("job_" + Date.now() + "_" + i)),
+            title: String(j.title || "İsimsiz İlan"),
+            company: String(j.company || "Şirket"),
+            location: String(j.location || "Son 7 gün"),
+            matchPct: Number(j.matchPct) || 70,
+            recommendation: String(j.recommendation || "Önerilir"),
+            interviewChance: String(j.interviewChance || "Orta"),
+            interviewScore: Number(j.interviewScore) || Number(j.matchPct) || 60,
+            reasons: Array.isArray(j.reasons) ? j.reasons : [],
+            gap: j.gap ? String(j.gap) : "",
+            linkedinUrl: sanitizeUrl(j.linkedinUrl)
+          }));
+          state.scanDate = parsed.scanDate ? String(parsed.scanDate) : "Güncel Tarama • Son 7 Gün";
+          state.isSample = false;
+          saveState();
+          renderJobs();
+          switchTab("jobs");
+          showToast(state.jobs.length + " ilan yüklendi");
+        } catch (err) {
+          jsonError.classList.add("show");
+        }
+      });
+
+      loadSampleBtn.addEventListener("click", () => {
+        jsonInput.value = JSON.stringify({
+          scanDate: SAMPLE_DATA.scanDate,
+          jobs: SAMPLE_DATA.jobs
+        }, null, 2);
+        jsonError.classList.remove("show");
+        showToast("Örnek JSON şablonu dolduruldu");
+      });
+
+      copyPromptBtn.addEventListener("click", () => {
+        const promptText =
+          "Son 7 günde LinkedIn'de yayınlanmış şu hedef role uygun iş ilanlarını tara ve Kariyer Radar PWA JSON formatında ver:\n" +
+          "Hedef Rol: " + (state.profile.role || "[Rolünü yaz]") + "\n" +
+          "CV Özeti: " + (state.profile.cvSummary || "[CV özetini yaz]") + "\n" +
+          'JSON alanları: { "scanDate": "...", "jobs": [{ "id", "title", "company", "location", "matchPct", "recommendation", "interviewChance", "interviewScore", "reasons": [], "gap", "linkedinUrl" }] }';
+
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(promptText)
+            .then(() => showToast("Tarama komutu kopyalandı"))
+            .catch(() => fallbackCopy(promptText));
+        } else {
+          fallbackCopy(promptText);
+        }
+      });
+
+      function fallbackCopy(text) {
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          showToast("Tarama komutu kopyalandı");
+        } catch (e) {
+          showToast("Kopyalama desteklenmiyor");
+        }
+      }
+
+      profileForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        state.profile = {
+          role: roleInput.value.trim(),
+          cvSummary: cvInput.value.trim()
+        };
+        saveState();
+        showToast("Profil kaydedildi");
+      });
+
+      // Init
+      roleInput.value = state.profile.role || "";
+      cvInput.value = state.profile.cvSummary || "";
+      renderJobs();
+    })();
+  </script>
+</body>
+</html>
