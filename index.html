@@ -537,6 +537,22 @@
       display: block;
     }
 
+    .info-msg {
+      margin-top: 8px;
+      font-size: 12px;
+      line-height: 1.4;
+      color: #A8D1FF;
+      background: var(--accent-soft);
+      border: 1px solid rgba(10, 132, 255, 0.28);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: none;
+    }
+
+    .info-msg.show {
+      display: block;
+    }
+
     .step-list {
       display: flex;
       flex-direction: column;
@@ -689,6 +705,7 @@
             <label class="form-label" for="json-input">Tarama JSON Verisi</label>
             <textarea class="form-textarea" id="json-input" placeholder='{"scanDate": "23 Aralık 2026", "jobs": [...]}'></textarea>
             <div class="error-msg" id="json-error">Geçersiz JSON formatı. Lütfen Gemini çıktısındaki JSON bloğunun tamamını yapıştır.</div>
+            <div class="info-msg" id="json-info">Bugün yeni ilan bulunamadı. Mevcut listeniz korundu.</div>
           </div>
           <div class="btn-row">
             <button type="button" class="btn-primary" id="apply-json-btn">Listeyi Güncelle</button>
@@ -878,6 +895,7 @@
 
       const jsonInput = document.getElementById("json-input");
       const jsonError = document.getElementById("json-error");
+      const jsonInfo = document.getElementById("json-info");
       const applyJsonBtn = document.getElementById("apply-json-btn");
       const loadSampleBtn = document.getElementById("load-sample-btn");
       const copyPromptBtn = document.getElementById("copy-prompt-btn");
@@ -1056,7 +1074,11 @@
 
       applyJsonBtn.addEventListener("click", () => {
         jsonError.classList.remove("show");
-        const raw = jsonInput.value.trim();
+        jsonInfo.classList.remove("show");
+        const raw = jsonInput.value
+          .trim()
+          .replace(/^```(?:json)?\s*/i, "")
+          .replace(/\s*```$/, "");
         if (!raw) {
           jsonError.classList.add("show");
           return;
@@ -1064,8 +1086,18 @@
         try {
           const parsed = JSON.parse(raw);
           const incomingJobs = Array.isArray(parsed) ? parsed : parsed.jobs;
-          if (!Array.isArray(incomingJobs) || incomingJobs.length === 0) {
-            throw new Error("empty");
+          if (!Array.isArray(incomingJobs)) {
+            throw new Error("invalid");
+          }
+          if (incomingJobs.length === 0) {
+            if (!Array.isArray(parsed) && parsed.scanDate) {
+              state.scanDate = String(parsed.scanDate);
+              saveState();
+              renderJobs();
+            }
+            jsonInfo.classList.add("show");
+            showToast("Bugün yeni ilan bulunamadı");
+            return;
           }
           state.jobs = incomingJobs.map((j, i) => ({
             id: String(j.id || ("job_" + Date.now() + "_" + i)),
@@ -1097,6 +1129,7 @@
           jobs: SAMPLE_DATA.jobs
         }, null, 2);
         jsonError.classList.remove("show");
+        jsonInfo.classList.remove("show");
         showToast("Örnek JSON şablonu dolduruldu");
       });
 
